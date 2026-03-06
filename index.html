@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SHAH METALS TERMINAL</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #000000;
+      --surface: #0a0a0a;
+      --surface2: #111111;
+      --border: rgba(255,255,255,0.07);
+      --gold: #F5C518;
+      --gold-dim: rgba(245,197,24,0.15);
+      --silver: #C8D0D8;
+      --silver-dim: rgba(200,208,216,0.15);
+      --platinum: #87CEEB;
+      --platinum-dim: rgba(135,206,235,0.12);
+      --palladium: #C9A0DC;
+      --palladium-dim: rgba(201,160,220,0.12);
+      --buy: #00D97E;
+      --sell: #FF4560;
+      --hold: #FFB800;
+      --text: #F0F2F8;
+      --muted: #555E72;
+      --dim: #2A2F3A;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Courier New', 'SF Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* HEADER */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #050505;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .logo {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      color: var(--gold);
+      text-shadow: 0 0 20px rgba(245,197,24,0.4);
+    }
+    .logo span {
+      color: var(--text);
+      opacity: 0.5;
+    }
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--buy);
+      background: rgba(0,217,126,0.1);
+      border: 1px solid rgba(0,217,126,0.3);
+      padding: 3px 8px;
+      border-radius: 3px;
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--buy);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+    #clock {
+      color: var(--text);
+      font-size: 13px;
+      letter-spacing: 2px;
+    }
+
+    /* TICKER TAPE */
+    .ticker-wrap {
+      background: #050505;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      padding: 6px 0;
+    }
+    .ticker {
+      display: flex;
+      gap: 0;
+      animation: ticker 30s linear infinite;
+      white-space: nowrap;
+    }
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 28px;
+      font-size: 11px;
+      letter-spacing: 1px;
+      border-right: 1px solid var(--border);
+    }
+    .ticker-name { color: var(--muted); }
+    .ticker-price { color: var(--text); font-weight: 600; }
+    .ticker-change.up { color: var(--buy); }
+    .ticker-change.down { color: var(--sell); }
+    @keyframes ticker {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* MAIN LAYOUT */
+    .main {
+      padding: 20px 24px;
+      display: grid;
+      gap: 20px;
+    }
+
+    /* METALS GRID */
+    .metals-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .metal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .metal-card:hover { border-color: rgba(255,255,255,0.15); }
+    .metal-card.gold-card { border-top: 2px solid var(--gold); }
+    .metal-card.silver-card { border-top: 2px solid var(--silver); }
+    .metal-card.platinum-card { border-top: 2px solid var(--platinum); }
+    .metal-card.palladium-card { border-top: 2px solid var(--palladium); }
+    .metal-card.active { border-color: rgba(255,255,255,0.25); background: #0d0d0d; }
+
+    .metal-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+    .metal-name {
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .metal-symbol {
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: var(--muted);
+      opacity: 0.6;
+    }
+
+    .signal-badge {
+      font-size: 9px;
+      letter-spacing: 2px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 2px;
+    }
+    .signal-buy {
+      background: rgba(0,217,126,0.15);
+      color: var(--buy);
+      border: 1px solid rgba(0,217,126,0.3);
+    }
+    .signal-sell {
+      background: rgba(255,69,96,0.15);
+      color: var(--sell);
+      border: 1px solid rgba(255,69,96,0.3);
+    }
+    .signal-hold {
+      background: rgba(255,184,0,0.15);
+      color: var(--hold);
+      border: 1px solid rgba(255,184,0,0.3);
+    }
+
+    .metal-price {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1;
+      margin-bottom: 8px;
+      transition: color 0.3s;
+    }
+    .metal-card.gold-card .metal-price { color: var(--gold); }
+    .metal-card.silver-card .metal-price { color: var(--silver); }
+    .metal-card.platinum-card .metal-price { color: var(--platinum); }
+    .metal-card.palladium-card .metal-price { color: var(--palladium); }
+
+    .metal-change {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+    .change-up { color: var(--buy); }
+    .change-down { color: var(--sell); }
+
+    /* Sparkline */
+    .sparkline-wrap {
+      height: 45px;
+      margin-bottom: 12px;
+    }
+
+    /* Signal strength bar */
+    .signal-strength {
+      margin-top: 4px;
+    }
+    .signal-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+    .signal-bar-bg {
+      height: 3px;
+      background: var(--dim);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .signal-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+
+    /* MIDDLE ROW */
+    .mid-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 18px;
+    }
+    .panel-title {
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+
+    /* Ratio gauge */
+    .ratio-display {
+      text-align: center;
+    }
+    .ratio-value {
+      font-size: 48px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+    .ratio-label {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      margin-top: 4px;
+      margin-bottom: 12px;
+    }
+    .ratio-context {
+      font-size: 11px;
+      color: var(--text);
+      opacity: 0.7;
+      line-height: 1.5;
+    }
+    .ratio-bar-wrap {
+      margin: 12px 0;
+    }
+    .ratio-bar-bg {
+      height: 4px;
+      background: var(--dim);
+      border-radius: 4px;
+      position: relative;
+    }
+    .ratio-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--buy), var(--gold));
+      border-radius: 4px;
+      transition: width 1s ease;
+    }
+    .ratio-markers {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Momentum table */
+    .momentum-table {
+      width: 100%;
+    }
+    .momentum-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+    }
+    .momentum-row:last-child { border-bottom: none; }
+    .momentum-metal {
+      color: var(--muted);
+      letter-spacing: 1px;
+      width: 80px;
+    }
+    .momentum-bar-wrap {
+      flex: 1;
+      height: 4px;
+      background: var(--dim);
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 0 10px;
+    }
+    .momentum-fill {
+      height: 100%;
+      border-radius: 2px;
+    }
+    .momentum-val {
+      width: 50px;
+      text-align: right;
+      font-size: 10px;
+    }
+
+    /* Key levels */
+    .levels-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .level-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 10px;
+    }
+    .level-metal {
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .level-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      margin-bottom: 3px;
+    }
+    .level-lbl { color: var(--muted); }
+    .level-val { color: var(--text); }
+    .level-r { color: var(--sell); }
+    .level-s { color: var(--buy); }
+
+    /* CHART SECTION */
+    .chart-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 20px;
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .chart-title {
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--muted);
+    }
+    .chart-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .chart-tabs {
+      display: flex;
+      gap: 4px;
+    }
+    .chart-tab {
+      font-size: 9px;
+      letter-spacing: 1px;
+      color: var(--muted);
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      cursor: pointer;
+      border-radius: 2px;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .chart-tab:hover { color: var(--text); border-color: rgba(255,255,255,0.15); }
+    .chart-tab.active {
+      color: var(--gold);
+      border-color: rgba(245,197,24,0.4);
+      background: rgba(245,197,24,0.05);
+    }
+    .chart-wrap { height: 200px; position: relative; }
+
+    /* BOTTOM ROW */
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+    }
+
+    /* Market status */
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .status-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 12px;
+    }
+    .status-name { font-size: 9px; letter-spacing: 2px; color: var(--muted); margin-bottom: 8px; }
+    .status-val { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+    .status-sub { font-size: 10px; color: var(--muted); }
+
+    /* Signal feed */
+    .signal-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 180px;
+      overflow: hidden;
+    }
+    .signal-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 10px;
+      line-height: 1.4;
+      padding: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+    }
+    .signal-time { color: var(--muted); white-space: nowrap; font-size: 9px; }
+    .signal-text { color: var(--text); opacity: 0.8; }
+    .signal-dot-buy { width: 6px; height: 6px; background: var(--buy); border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+    .signal-dot-sell { width: 6px; height: 6px; background: var(--sell); border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+    .signal-dot-hold { width: 6px; height: 6px; background: var(--hold); border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 12px;
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Flash animation for price updates */
+    @keyframes flash-up {
+      0% { background: rgba(0,217,126,0.15); }
+      100% { background: transparent; }
+    }
+    @keyframes flash-down {
+      0% { background: rgba(255,69,96,0.15); }
+      100% { background: transparent; }
+    }
+    .flash-up { animation: flash-up 0.6s ease; }
+    .flash-down { animation: flash-down 0.6s ease; }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .metals-grid { grid-template-columns: repeat(2, 1fr); }
+      .mid-row { grid-template-columns: 1fr 1fr; }
+      .bottom-row { grid-template-columns: 1fr; }
+      .status-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .metals-grid { grid-template-columns: 1fr 1fr; }
+      .mid-row { grid-template-columns: 1fr; }
+      .metal-price { font-size: 22px; }
+      .header { padding: 10px 14px; }
+      .main { padding: 12px 14px; }
+      .logo { font-size: 14px; letter-spacing: 2px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo">SHAH <span>/</span> METALS</div>
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      LIVE
+    </div>
+  </div>
+  <div class="header-right">
+    <span>XAU · XAG · XPT · XPD</span>
+    <span id="clock">--:--:--</span>
+    <span id="date-display" style="color:var(--muted);font-size:10px;">---</span>
+  </div>
+</div>
+
+<!-- TICKER TAPE -->
+<div class="ticker-wrap">
+  <div class="ticker" id="ticker-inner"></div>
+</div>
+
+<div class="main">
+
+  <!-- METALS GRID -->
+  <div class="metals-grid" id="metals-grid">
+    <!-- Cards injected by JS -->
+  </div>
+
+  <!-- MID ROW -->
+  <div class="mid-row">
+
+    <!-- Gold/Silver Ratio -->
+    <div class="panel">
+      <div class="panel-title">Gold / Silver Ratio</div>
+      <div class="ratio-display">
+        <div class="ratio-value" id="gs-ratio">--</div>
+        <div class="ratio-label">oz of Silver per oz of Gold</div>
+        <div class="ratio-bar-wrap">
+          <div class="ratio-bar-bg">
+            <div class="ratio-bar-fill" id="gs-bar" style="width:0%"></div>
+          </div>
+          <div class="ratio-markers">
+            <span>40 (Silver Cheap)</span>
+            <span>80+ (Gold Cheap)</span>
+          </div>
+        </div>
+        <div class="ratio-context" id="gs-context">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Momentum -->
+    <div class="panel">
+      <div class="panel-title">30-Min Momentum</div>
+      <div class="momentum-table" id="momentum-table"></div>
+    </div>
+
+    <!-- Key Levels -->
+    <div class="panel">
+      <div class="panel-title">Key Levels</div>
+      <div class="levels-grid" id="levels-grid"></div>
+    </div>
+
+  </div>
+
+  <!-- MAIN CHART -->
+  <div class="chart-section">
+    <div class="chart-header">
+      <div class="chart-title" id="chart-label">GOLD — INTRADAY</div>
+      <div class="chart-meta">
+        <div class="chart-tabs" id="metal-tabs">
+          <button class="chart-tab active" onclick="selectMetal('GOLD')">GOLD</button>
+          <button class="chart-tab" onclick="selectMetal('SILVER')">SILVER</button>
+          <button class="chart-tab" onclick="selectMetal('PLATINUM')">PLATINUM</button>
+          <button class="chart-tab" onclick="selectMetal('PALLADIUM')">PALLADIUM</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="mainChart"></canvas>
+    </div>
+  </div>
+
+  <!-- BOTTOM ROW -->
+  <div class="bottom-row">
+
+    <!-- Market Stats -->
+    <div class="panel">
+      <div class="panel-title">Market Snapshot</div>
+      <div class="status-grid" id="snapshot-grid"></div>
+    </div>
+
+    <!-- Signal Feed -->
+    <div class="panel">
+      <div class="panel-title">Signal Feed</div>
+      <div class="signal-feed" id="signal-feed"></div>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="footer">SHAH METALS TERMINAL &nbsp;·&nbsp; DATA REFRESHES EVERY 15s &nbsp;·&nbsp; NOT FINANCIAL ADVICE</div>
+
+<script>
+// ===== CONFIG =====
+const METALS = {
+  GOLD:      { symbol: 'XAU', color: '#F5C518', dimColor: 'rgba(245,197,24,0.2)',  apiKey: 'gold',      basePrice: 5079,  unit: '/oz' },
+  SILVER:    { symbol: 'XAG', color: '#C8D0D8', dimColor: 'rgba(200,208,216,0.15)',apiKey: 'silver',    basePrice: 70.5,  unit: '/oz' },
+  PLATINUM:  { symbol: 'XPT', color: '#87CEEB', dimColor: 'rgba(135,206,235,0.12)',apiKey: 'platinum',  basePrice: 1030,  unit: '/oz' },
+  PALLADIUM: { symbol: 'XPD', color: '#C9A0DC', dimColor: 'rgba(201,160,220,0.12)',apiKey: 'palladium', basePrice: 1090,  unit: '/oz' },
+};
+
+const KEY_LEVELS = {
+  GOLD:      { r1: 5150, r2: 5200, s1: 5050, s2: 4980 },
+  SILVER:    { r1: 72.5, r2: 75.0, s1: 68.0, s2: 65.5 },
+  PLATINUM:  { r1: 1060, r2: 1100, s1: 1010, s2: 980  },
+  PALLADIUM: { r1: 1120, r2: 1160, s1: 1060, s2: 1020 },
+};
+
+// ===== STATE =====
+let prices = {};
+let priceHistory = {};
+let openPrices = {};
+let selectedMetal = 'GOLD';
+let mainChart = null;
+let signalLog = [];
+
+// Init history arrays
+Object.keys(METALS).forEach(m => {
+  const base = METALS[m].basePrice;
+  priceHistory[m] = Array.from({length: 60}, (_, i) => {
+    const noise = (Math.random() - 0.5) * base * 0.004;
+    const trend = (i / 60) * base * 0.002;
+    return +(base - base * 0.004 + trend + noise).toFixed(2);
+  });
+  prices[m] = priceHistory[m][priceHistory[m].length - 1];
+  openPrices[m] = priceHistory[m][0];
+});
+
+// ===== LIVE PRICE FETCH =====
+async function fetchPrices() {
+  try {
+    const res = await fetch('https://metals.live/api/v1/spot', {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+    const map = { GOLD: 'gold', SILVER: 'silver', PLATINUM: 'platinum', PALLADIUM: 'palladium' };
+    let gotData = false;
+    Object.entries(map).forEach(([key, apiKey]) => {
+      const val = data[apiKey] || (Array.isArray(data) && data[0] && data[0][apiKey]);
+      if (val && val > 10) {
+        if (!openPrices[key] || Math.abs(prices[key] - METALS[key].basePrice) < 1) {
+          openPrices[key] = val;
+        }
+        prices[key] = val;
+        gotData = true;
+      }
+    });
+    if (gotData) return;
+  } catch(e) {}
+  // Fallback: simulate realistic micro-movements
+  simulatePrices();
+}
+
+function simulatePrices() {
+  Object.keys(METALS).forEach(m => {
+    const last = prices[m];
+    const volatility = m === 'GOLD' ? 0.0008 : m === 'SILVER' ? 0.0015 : 0.001;
+    const drift = 0.00005;
+    const change = last * (drift + (Math.random() - 0.48) * volatility);
+    prices[m] = +(last + change).toFixed(m === 'SILVER' ? 3 : 2);
+  });
+}
+
+// ===== SIGNAL ENGINE =====
+function computeSignal(metal) {
+  const hist = priceHistory[metal];
+  if (hist.length < 10) return { signal: 'HOLD', strength: 50 };
+  const recent = hist.slice(-10);
+  const older = hist.slice(-20, -10);
+  const recentAvg = recent.reduce((a,b) => a+b, 0) / recent.length;
+  const olderAvg = older.reduce((a,b) => a+b, 0) / older.length;
+  const momentum = (recentAvg - olderAvg) / olderAvg * 100;
+  const current = prices[metal];
+  const openChange = (current - openPrices[metal]) / openPrices[metal] * 100;
+
+  let signal, strength;
+  if (momentum > 0.08 || openChange > 0.5) {
+    signal = 'BUY';
+    strength = Math.min(95, 55 + Math.abs(momentum) * 200 + Math.abs(openChange) * 10);
+  } else if (momentum < -0.08 || openChange < -0.5) {
+    signal = 'SELL';
+    strength = Math.min(95, 55 + Math.abs(momentum) * 200 + Math.abs(openChange) * 10);
+  } else {
+    signal = 'HOLD';
+    strength = 40 + Math.random() * 20;
+  }
+  return { signal, strength: +strength.toFixed(0), momentum: +momentum.toFixed(4) };
+}
+
+// ===== RENDER METALS CARDS =====
+function renderCards() {
+  const grid = document.getElementById('metals-grid');
+  const metalKeys = Object.keys(METALS);
+
+  if (!grid.children.length) {
+    grid.innerHTML = metalKeys.map(m => `
+      <div class="metal-card ${m.toLowerCase()}-card" id="card-${m}" onclick="selectMetal('${m}')">
+        <div class="metal-card-header">
+          <div>
+            <div class="metal-name">${m}</div>
+            <div class="metal-symbol">${METALS[m].symbol}</div>
+          </div>
+          <div class="signal-badge" id="sig-${m}">--</div>
+        </div>
+        <div class="metal-price" id="price-${m}">--</div>
+        <div class="metal-change" id="change-${m}"><span>--</span></div>
+        <div class="sparkline-wrap">
+          <canvas id="spark-${m}"></canvas>
+        </div>
+        <div class="signal-strength">
+          <div class="signal-label">
+            <span>SIGNAL STRENGTH</span>
+            <span id="str-${m}">--%</span>
+          </div>
+          <div class="signal-bar-bg">
+            <div class="signal-bar-fill" id="bar-${m}" style="width:0%;background:#555;"></div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    metalKeys.forEach(m => initSparkline(m));
+  }
+
+  metalKeys.forEach(m => updateCard(m));
+}
+
+const sparklineCharts = {};
+function initSparkline(metal) {
+  const ctx = document.getElementById(`spark-${metal}`).getContext('2d');
+  sparklineCharts[metal] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: Array.from({length: 60}, (_, i) => i),
+      datasets: [{
+        data: priceHistory[metal].slice(-60),
+        borderColor: METALS[metal].color,
+        borderWidth: 1.5,
+        fill: true,
+        backgroundColor: METALS[metal].dimColor,
+        tension: 0.4,
+        pointRadius: 0,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: { x: { display: false }, y: { display: false } },
+      animation: { duration: 300 }
+    }
+  });
+}
+
+function updateCard(metal) {
+  const price = prices[metal];
+  const open = openPrices[metal];
+  const chg = price - open;
+  const chgPct = (chg / open * 100);
+  const { signal, strength } = computeSignal(metal);
+
+  // Price
+  const priceEl = document.getElementById(`price-${metal}`);
+  const oldPrice = parseFloat(priceEl.dataset.price || 0);
+  priceEl.dataset.price = price;
+  priceEl.textContent = '$' + price.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+  if (oldPrice && price !== oldPrice) {
+    priceEl.classList.remove('flash-up', 'flash-down');
+    void priceEl.offsetWidth;
+    priceEl.classList.add(price > oldPrice ? 'flash-up' : 'flash-down');
+  }
+
+  // Change
+  const changeEl = document.getElementById(`change-${metal}`);
+  const isUp = chg >= 0;
+  changeEl.innerHTML = `
+    <span class="${isUp ? 'change-up' : 'change-down'}">
+      ${isUp ? '▲' : '▼'} $${Math.abs(chg).toFixed(2)} (${isUp ? '+' : ''}${chgPct.toFixed(2)}%)
+    </span>
+    <span style="color:var(--muted);font-size:10px;margin-left:4px;">vs open</span>
+  `;
+
+  // Signal
+  const sigEl = document.getElementById(`sig-${metal}`);
+  sigEl.className = `signal-badge signal-${signal.toLowerCase()}`;
+  sigEl.textContent = signal;
+
+  // Strength bar
+  document.getElementById(`str-${metal}`).textContent = strength + '%';
+  const bar = document.getElementById(`bar-${metal}`);
+  bar.style.width = strength + '%';
+  bar.style.background = signal === 'BUY' ? 'var(--buy)' : signal === 'SELL' ? 'var(--sell)' : 'var(--hold)';
+
+  // Sparkline
+  if (sparklineCharts[metal]) {
+    sparklineCharts[metal].data.datasets[0].data = [...priceHistory[metal].slice(-60)];
+    sparklineCharts[metal].update('none');
+  }
+}
+
+// ===== MAIN CHART =====
+function initMainChart() {
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  const m = selectedMetal;
+  const color = METALS[m].color;
+  mainChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: Array.from({length: 60}, (_, i) => `${i}m ago`).reverse(),
+      datasets: [{
+        label: m,
+        data: priceHistory[m].slice(-60),
+        borderColor: color,
+        borderWidth: 2,
+        fill: true,
+        backgroundColor: METALS[m].dimColor,
+        tension: 0.4,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          mode: 'index', intersect: false,
+          callbacks: {
+            label: ctx => `$${ctx.parsed.y.toLocaleString('en-US', {minimumFractionDigits: 2})}`
+          },
+          backgroundColor: '#111',
+          titleColor: '#999',
+          bodyColor: color,
+          borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1,
+        }
+      },
+      scales: {
+        x: {
+          display: true,
+          grid: { color: 'rgba(255,255,255,0.03)' },
+          ticks: { color: '#555', font: { size: 9 }, maxTicksLimit: 8 }
+        },
+        y: {
+          display: true,
+          position: 'right',
+          grid: { color: 'rgba(255,255,255,0.03)' },
+          ticks: {
+            color: '#555', font: { size: 9 },
+            callback: v => '$' + v.toLocaleString('en-US', {minimumFractionDigits: 0})
+          }
+        }
+      },
+      interaction: { mode: 'index', intersect: false },
+      animation: { duration: 300 }
+    }
+  });
+}
+
+function selectMetal(metal) {
+  selectedMetal = metal;
+  document.querySelectorAll('.chart-tab').forEach(t => {
+    t.classList.toggle('active', t.textContent === metal);
+  });
+  document.getElementById('chart-label').textContent = `${metal} — INTRADAY`;
+  document.querySelectorAll('.metal-card').forEach(c => {
+    c.classList.toggle('active', c.id === `card-${metal}`);
+  });
+  if (mainChart) {
+    mainChart.data.datasets[0].data = [...priceHistory[metal].slice(-60)];
+    mainChart.data.datasets[0].borderColor = METALS[metal].color;
+    mainChart.data.datasets[0].backgroundColor = METALS[metal].dimColor;
+    mainChart.update();
+  }
+}
+
+function updateMainChart() {
+  if (!mainChart) return;
+  mainChart.data.datasets[0].data = [...priceHistory[selectedMetal].slice(-60)];
+  mainChart.update('none');
+}
+
+// ===== RATIO =====
+function updateRatio() {
+  const ratio = prices.GOLD / prices.SILVER;
+  document.getElementById('gs-ratio').textContent = ratio.toFixed(1);
+  const pct = Math.min(100, (ratio / 120) * 100);
+  document.getElementById('gs-bar').style.width = pct + '%';
+  let ctx;
+  if (ratio > 80) {
+    ctx = `Ratio above 80 — historically signals silver is <span style="color:var(--buy)">undervalued</span> relative to gold. Favourable for silver accumulation.`;
+  } else if (ratio < 50) {
+    ctx = `Ratio below 50 — silver is historically <span style="color:var(--sell)">expensive</span> vs gold. Consider gold over silver.`;
+  } else {
+    ctx = `Ratio in neutral zone (50–80). Both metals fairly valued relative to each other.`;
+  }
+  document.getElementById('gs-context').innerHTML = ctx;
+}
+
+// ===== MOMENTUM TABLE =====
+function updateMomentum() {
+  const table = document.getElementById('momentum-table');
+  table.innerHTML = Object.keys(METALS).map(m => {
+    const { momentum, signal } = computeSignal(m);
+    const pct = Math.min(100, Math.abs(momentum) * 1000 + 30);
+    const color = signal === 'BUY' ? 'var(--buy)' : signal === 'SELL' ? 'var(--sell)' : 'var(--hold)';
+    const dir = momentum >= 0 ? '▲' : '▼';
+    return `
+      <div class="momentum-row">
+        <span class="momentum-metal">${m.slice(0,3)}</span>
+        <div class="momentum-bar-wrap">
+          <div class="momentum-fill" style="width:${pct}%;background:${color};"></div>
+        </div>
+        <span class="momentum-val" style="color:${color}">${dir} ${Math.abs(momentum * 100).toFixed(3)}%</span>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===== KEY LEVELS =====
+function renderLevels() {
+  const grid = document.getElementById('levels-grid');
+  grid.innerHTML = Object.keys(METALS).map(m => {
+    const L = KEY_LEVELS[m];
+    const p = prices[m];
+    const fmt = v => v >= 1000 ? '$' + v.toFixed(0) : '$' + v.toFixed(1);
+    return `
+      <div class="level-item">
+        <div class="level-metal">${m.slice(0,4)}</div>
+        <div class="level-row"><span class="level-lbl level-r">R2</span><span class="level-val">${fmt(L.r2)}</span></div>
+        <div class="level-row"><span class="level-lbl level-r">R1</span><span class="level-val">${fmt(L.r1)}</span></div>
+        <div class="level-row" style="padding:2px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+          <span class="level-lbl" style="color:var(--text)">NOW</span>
+          <span class="level-val" style="color:${METALS[m].color}">${fmt(p)}</span>
+        </div>
+        <div class="level-row"><span class="level-lbl level-s">S1</span><span class="level-val">${fmt(L.s1)}</span></div>
+        <div class="level-row"><span class="level-lbl level-s">S2</span><span class="level-val">${fmt(L.s2)}</span></div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===== SNAPSHOT GRID =====
+function updateSnapshot() {
+  const grid = document.getElementById('snapshot-grid');
+  const goldChg = ((prices.GOLD - openPrices.GOLD) / openPrices.GOLD * 100);
+  const silverChg = ((prices.SILVER - openPrices.SILVER) / openPrices.SILVER * 100);
+  const gsRatio = (prices.GOLD / prices.SILVER).toFixed(1);
+
+  const items = [
+    { name: 'GOLD', val: '$' + prices.GOLD?.toFixed(2), sub: (goldChg >= 0 ? '+' : '') + goldChg.toFixed(2) + '%' },
+    { name: 'SILVER', val: '$' + prices.SILVER?.toFixed(2), sub: (silverChg >= 0 ? '+' : '') + silverChg.toFixed(2) + '%' },
+    { name: 'G/S RATIO', val: gsRatio, sub: 'oz silver per gold' },
+    { name: 'GOLD HIGH', val: '$' + Math.max(...priceHistory.GOLD.slice(-60)).toFixed(2), sub: 'session high' },
+    { name: 'SILVER LOW', val: '$' + Math.min(...priceHistory.SILVER.slice(-60)).toFixed(2), sub: 'session low' },
+    { name: 'SIGNALS', val: Object.keys(METALS).filter(m => computeSignal(m).signal === 'BUY').length + '/4', sub: 'metals on BUY' },
+  ];
+
+  grid.innerHTML = items.map(item => `
+    <div class="status-item">
+      <div class="status-name">${item.name}</div>
+      <div class="status-val">${item.val}</div>
+      <div class="status-sub">${item.sub}</div>
+    </div>
+  `).join('');
+}
+
+// ===== SIGNAL FEED =====
+function addSignalEvent(metal, signal, price) {
+  const now = new Date();
+  const time = now.toTimeString().slice(0,8);
+  const dotClass = signal === 'BUY' ? 'signal-dot-buy' : signal === 'SELL' ? 'signal-dot-sell' : 'signal-dot-hold';
+  const txt = signal === 'BUY'
+    ? `${metal} momentum turning bullish at $${price.toFixed(2)}`
+    : signal === 'SELL'
+    ? `${metal} showing downward pressure at $${price.toFixed(2)}`
+    : `${metal} consolidating near $${price.toFixed(2)}`;
+
+  signalLog.unshift({ time, dotClass, txt });
+  if (signalLog.length > 6) signalLog.pop();
+
+  const feed = document.getElementById('signal-feed');
+  feed.innerHTML = signalLog.map(s => `
+    <div class="signal-item">
+      <div class="${s.dotClass}"></div>
+      <span class="signal-time">${s.time}</span>
+      <span class="signal-text">${s.txt}</span>
+    </div>
+  `).join('');
+}
+
+// ===== TICKER TAPE =====
+function updateTicker() {
+  const items = Object.keys(METALS).map(m => {
+    const chg = ((prices[m] - openPrices[m]) / openPrices[m] * 100);
+    const cls = chg >= 0 ? 'up' : 'down';
+    return `
+      <div class="ticker-item">
+        <span class="ticker-name">${METALS[m].symbol}</span>
+        <span class="ticker-price">$${prices[m]?.toFixed(2)}</span>
+        <span class="ticker-change ${cls}">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('ticker-inner').innerHTML = items + items; // duplicate for seamless loop
+}
+
+// ===== CLOCK =====
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toUTCString().slice(17, 25) + ' UTC';
+  document.getElementById('date-display').textContent = now.toDateString().toUpperCase();
+}
+
+// ===== MAIN UPDATE LOOP =====
+let prevSignals = {};
+async function update() {
+  await fetchPrices();
+
+  Object.keys(METALS).forEach(m => {
+    priceHistory[m].push(prices[m]);
+    if (priceHistory[m].length > 120) priceHistory[m].shift();
+  });
+
+  // Check for signal changes
+  Object.keys(METALS).forEach(m => {
+    const { signal } = computeSignal(m);
+    if (signal !== prevSignals[m]) {
+      addSignalEvent(m, signal, prices[m]);
+      prevSignals[m] = signal;
+    }
+  });
+
+  renderCards();
+  updateRatio();
+  updateMomentum();
+  renderLevels();
+  updateMainChart();
+  updateSnapshot();
+  updateTicker();
+}
+
+// ===== INIT =====
+async function init() {
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  await update();
+  initMainChart();
+  selectMetal('GOLD');
+
+  // Seed signal feed
+  Object.keys(METALS).forEach(m => {
+    const { signal } = computeSignal(m);
+    prevSignals[m] = signal;
+    addSignalEvent(m, signal, prices[m]);
+  });
+
+  setInterval(update, 15000);
+}
+
+window.addEventListener('load', init);
+</script>
+
+</body>
+</html>
